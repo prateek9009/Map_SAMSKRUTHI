@@ -1,0 +1,337 @@
+'use client';
+
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import Map, { NavigationControl, Marker, Popup, Source, Layer, MapRef } from 'react-map-gl/maplibre';
+import maplibregl from 'maplibre-gl';
+import type { CircleLayerSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+
+// Festival stages/locations
+const LOCATIONS = [
+  {
+    id: 'main-stage',
+    latitude: 13.050936,
+    longitude: 77.716622,
+    title: 'Main Stage',
+    description: 'The center of the festival where headliners perform.',
+    icon: '/icons/stage.svg',
+  },
+  {
+    id: 'food-court',
+    latitude: 13.049180,
+    longitude: 77.716558,
+    title: 'Stage 2',
+    description: 'Grab a bite from local and international vendors.',
+    icon: '/icons/food.svg',
+  },
+];
+
+// 1×1 transparent PNG — placeholder for missing sprite images in the OSM style
+const EMPTY_IMAGE = new ImageData(new Uint8ClampedArray(4), 1, 1);
+
+interface UserLocation {
+  latitude: number;
+  longitude: number;
+  accuracy: number; // metres
+  heading: number | null;
+}
+
+// MapLibre layer spec for the accuracy circle
+const accuracyLayerSpec: CircleLayerSpecification = {
+  id: 'user-accuracy-circle',
+  type: 'circle',
+  source: 'user-location',
+  paint: {
+    // Exponential interpolation so the circle scales with the map zoom
+    // to represent the accuracy radius in real-world metres.
+    'circle-radius': ['interpolate', ['exponential', 2], ['zoom'], 0, 0, 20, 200],
+    'circle-color': '#4f93f5',
+    'circle-opacity': 0.15,
+    'circle-stroke-color': '#4f93f5',
+    'circle-stroke-width': 1,
+    'circle-stroke-opacity': 0.4,
+  },
+};
+
+export default function FestivalMap() {
+  const [selectedLocation, setSelectedLocation] = useState<typeof LOCATIONS[0] | null>(null);
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
+  const [trackingStatus, setTrackingStatus] = useState<'idle' | 'requesting' | 'active' | 'error'>('idle');
+  const [followUser, setFollowUser] = useState(false);
+  const [trackingError, setTrackingError] = useState<string | null>(null);
+
+  const mapRef = useRef<MapRef>(null);
+  const watchIdRef = useRef<number | null>(null);
+
+  // ── Sprite-missing suppressor ────────────────────────────────────────────
+  const onMapLoad = useCallback(() => {
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+    const handler = (e: { id: string }) => {
+      if (!map.hasImage(e.id)) map.addImage(e.id, EMPTY_IMAGE);
+    };
+    map.on('styleimagemissing', handler);
+  }, []);
+
+  // ── Live location tracking ────────────────────────────────────────────────
+  const startTracking = useCallback(() => {
+    if (!navigator.geolocation) {
+      setTrackingError('Geolocation is not supported by your browser.');
+      setTrackingStatus('error');
+      return;
+    }
+
+    setTrackingStatus('requesting');
+    setTrackingError(null);
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const loc: UserLocation = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          heading: pos.coords.heading,
+        };
+        setUserLocation(loc);
+        setTrackingStatus('active');
+        setFollowUser(true); // auto-follow on first fix
+      },
+      (err) => {
+        setTrackingStatus('error');
+        setTrackingError(
+          err.code === 1
+            ? 'Location permission denied.'
+            : err.code === 2
+            ? 'Position unavailable. Check your GPS.'
+            : 'Location request timed out.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }, []);
+
+  const stopTracking = useCallback(() => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setTrackingStatus('idle');
+    setFollowUser(false);
+    setUserLocation(null);
+    setTrackingError(null);
+  }, []);
+
+  // Fly to user whenever followUser is on and position updates
+  useEffect(() => {
+    if (followUser && userLocation && mapRef.current) {
+      mapRef.current.flyTo({
+        center: [userLocation.longitude, userLocation.latitude],
+        zoom: 18,
+        speed: 1.4,
+        essential: true,
+      });
+    }
+  }, [userLocation, followUser]);
+
+  // Cleanup watcher on unmount
+  useEffect(() => () => { if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current); }, []);
+
+  // Build GeoJSON for the accuracy ring source
+  const accuracyGeoJSON: GeoJSONSourceSpecification = {
+    type: 'geojson',
+    data: userLocation
+      ? {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: [userLocation.longitude, userLocation.latitude] },
+          properties: { accuracy: userLocation.accuracy },
+        }
+      : { type: 'FeatureCollection', features: [] },
+  };
+
+  const mapStyleUrl = `https://api.maptiler.com/maps/openstreetmap/style.json?key=${process.env.NEXT_PUBLIC_MAPTILER_KEY}`;
+
+  // ── Status pill content ───────────────────────────────────────────────────
+  const statusColors: Record<typeof trackingStatus, string> = {
+    idle:       'bg-neutral-800/80 text-neutral-300',
+    requesting: 'bg-yellow-500/20 text-yellow-300',
+    active:     'bg-green-500/20 text-green-300',
+    error:      'bg-red-500/20 text-red-300',
+  };
+  const statusDotColors: Record<typeof trackingStatus, string> = {
+    idle:       'bg-neutral-500',
+    requesting: 'bg-yellow-400 animate-pulse',
+    active:     'bg-green-400 animate-pulse',
+    error:      'bg-red-400',
+  };
+  const statusLabel: Record<typeof trackingStatus, string> = {
+    idle:       'Location off',
+    requesting: 'Getting location…',
+    active:     userLocation ? `±${Math.round(userLocation.accuracy)}m` : 'Tracking',
+    error:      trackingError ?? 'Error',
+  };
+
+  return (
+    <div className="relative w-full h-[100dvh] bg-neutral-900">
+      {/* ── Live Tracking FAB ── */}
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none">
+        {/* Status pill */}
+        <div
+          className={`pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold backdrop-blur-sm border border-white/10 shadow-lg transition-all ${statusColors[trackingStatus]}`}
+        >
+          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${statusDotColors[trackingStatus]}`} />
+          {statusLabel[trackingStatus]}
+        </div>
+      </div>
+
+      {/* ── Tracking controls (bottom-left) ── */}
+      <div className="absolute bottom-6 left-4 z-10 flex flex-col gap-2">
+        {/* Main track / stop button */}
+        <button
+          id="tracking-toggle"
+          type="button"
+          onClick={trackingStatus === 'idle' || trackingStatus === 'error' ? startTracking : stopTracking}
+          className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${
+            trackingStatus === 'active'
+              ? 'bg-green-500 text-white'
+              : trackingStatus === 'requesting'
+              ? 'bg-yellow-400 text-white animate-pulse'
+              : trackingStatus === 'error'
+              ? 'bg-red-500 text-white'
+              : 'bg-white/10 text-white hover:bg-white/20'
+          }`}
+          title={trackingStatus === 'active' ? 'Stop tracking' : 'Start live tracking'}
+        >
+          {/* Location arrow icon */}
+          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8l7 4-5 4z" />
+            {trackingStatus === 'active'
+              ? <circle cx="12" cy="12" r="4" fill="white" opacity="0.3" />
+              : null}
+          </svg>
+        </button>
+
+        {/* Follow Me toggle — only visible while tracking */}
+        {trackingStatus === 'active' && (
+          <button
+            id="follow-toggle"
+            type="button"
+            onClick={() => setFollowUser(f => !f)}
+            className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${
+              followUser
+                ? 'bg-indigo-500 text-white'
+                : 'bg-white/10 text-white hover:bg-white/20'
+            }`}
+            title={followUser ? 'Unfollow (free scroll)' : 'Follow my location'}
+          >
+            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 2l3 7h7l-5.5 4 2 7L12 17l-6.5 3 2-7L2 9h7z" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      <Map
+        mapLib={maplibregl}
+        ref={mapRef}
+        initialViewState={{
+          longitude: 77.716622,
+          latitude: 13.050936,
+          zoom: 16,
+          pitch: 60,
+          bearing: -20,
+        }}
+        mapStyle={mapStyleUrl}
+        style={{ width: '100%', height: '100%' }}
+        onLoad={onMapLoad}
+        // Disable follow mode when the user manually drags the map
+        onDragStart={() => setFollowUser(false)}
+      >
+        <NavigationControl position="bottom-right" showCompass showZoom />
+
+        {/* ── Accuracy circle (MapLibre layer) ── */}
+        {userLocation && (
+          <Source id="user-location" {...accuracyGeoJSON}>
+            <Layer {...accuracyLayerSpec} />
+          </Source>
+        )}
+
+        {/* ── Pulsing user-location dot ── */}
+        {userLocation && (
+          <Marker longitude={userLocation.longitude} latitude={userLocation.latitude} anchor="center">
+            <div className="relative flex items-center justify-center">
+              {/* Outer pulse ring */}
+              <span className="absolute w-10 h-10 rounded-full bg-blue-400/30 animate-ping" />
+              {/* Inner solid dot */}
+              <span className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg shadow-blue-500/50" />
+            </div>
+          </Marker>
+        )}
+
+        {/* ── Festival stage markers ── */}
+        {LOCATIONS.map((location) => (
+          <Marker
+            key={location.id}
+            longitude={location.longitude}
+            latitude={location.latitude}
+            anchor="bottom"
+            onClick={(e: { originalEvent: MouseEvent }) => {
+              e.originalEvent.stopPropagation();
+              setSelectedLocation(location);
+            }}
+          >
+            <div className="p-3 cursor-pointer group flex flex-col items-center justify-center transition-transform hover:scale-110 active:scale-95">
+              <div className="w-12 h-12 rounded-full bg-white shadow-lg flex items-center justify-center p-2 border-2 border-indigo-500">
+                <img
+                  src={location.icon}
+                  alt={location.title}
+                  className="w-full h-full object-contain"
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%234f46e5"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>';
+                  }}
+                />
+              </div>
+              <span className="mt-1 text-xs font-semibold text-white px-2 py-0.5 bg-black/60 rounded-md whitespace-nowrap shadow-sm opacity-90 group-hover:opacity-100">
+                {location.title}
+              </span>
+            </div>
+          </Marker>
+        ))}
+
+        {/* ── Location popup ── */}
+        {selectedLocation && (
+          <Popup
+            longitude={selectedLocation.longitude}
+            latitude={selectedLocation.latitude}
+            anchor="bottom"
+            offset={50}
+            onClose={() => setSelectedLocation(null)}
+            closeOnClick={false}
+            className="z-50 text-gray-900"
+            maxWidth="320px"
+          >
+            <div className="flex flex-col gap-2 p-1 min-w-[200px]">
+              <h3 className="text-xl font-extrabold tracking-tight text-gray-900 leading-none">
+                {selectedLocation.title}
+              </h3>
+              <p className="text-sm font-medium text-gray-600 mb-1 leading-snug">
+                {selectedLocation.description}
+              </p>
+              <button
+                type="button"
+                className="mt-1 w-full inline-flex items-center justify-center py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-bold rounded-lg transition-colors"
+                onClick={() => alert(`Generating route to ${selectedLocation.title}…`)}
+              >
+                <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Route Here
+              </button>
+            </div>
+          </Popup>
+        )}
+      </Map>
+    </div>
+  );
+}
