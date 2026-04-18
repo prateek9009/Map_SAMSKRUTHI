@@ -26,8 +26,6 @@ const LOCATIONS = [
   },
 ];
 
-// 1×1 transparent PNG — placeholder for missing sprite images in the OSM style
-const EMPTY_IMAGE = new ImageData(new Uint8ClampedArray(4), 1, 1);
 
 interface UserLocation {
   latitude: number;
@@ -64,11 +62,13 @@ export default function FestivalMap() {
   const watchIdRef = useRef<number | null>(null);
 
   // ── Sprite-missing suppressor ────────────────────────────────────────────
+  // NOTE: ImageData is browser-only — creating it inside onMapLoad (never on the server)
   const onMapLoad = useCallback(() => {
     const map = mapRef.current?.getMap();
     if (!map) return;
+    const emptyImage = new ImageData(new Uint8ClampedArray(4), 1, 1);
     const handler = (e: { id: string }) => {
-      if (!map.hasImage(e.id)) map.addImage(e.id, EMPTY_IMAGE);
+      if (!map.hasImage(e.id)) map.addImage(e.id, emptyImage);
     };
     map.on('styleimagemissing', handler);
   }, []);
