@@ -102,8 +102,8 @@ export default function FestivalMap() {
           err.code === 1
             ? 'Location permission denied.'
             : err.code === 2
-            ? 'Position unavailable. Check your GPS.'
-            : 'Location request timed out.'
+              ? 'Position unavailable. Check your GPS.'
+              : 'Location request timed out.'
         );
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
@@ -141,10 +141,10 @@ export default function FestivalMap() {
     type: 'geojson',
     data: userLocation
       ? {
-          type: 'Feature',
-          geometry: { type: 'Point', coordinates: [userLocation.longitude, userLocation.latitude] },
-          properties: { accuracy: userLocation.accuracy },
-        }
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [userLocation.longitude, userLocation.latitude] },
+        properties: { accuracy: userLocation.accuracy },
+      }
       : { type: 'FeatureCollection', features: [] },
   };
 
@@ -152,22 +152,22 @@ export default function FestivalMap() {
 
   // ── Status pill content ───────────────────────────────────────────────────
   const statusColors: Record<typeof trackingStatus, string> = {
-    idle:       'bg-neutral-800/80 text-neutral-300',
+    idle: 'bg-neutral-800/80 text-neutral-300',
     requesting: 'bg-yellow-500/20 text-yellow-300',
-    active:     'bg-green-500/20 text-green-300',
-    error:      'bg-red-500/20 text-red-300',
+    active: 'bg-green-500/20 text-green-300',
+    error: 'bg-red-500/20 text-red-300',
   };
   const statusDotColors: Record<typeof trackingStatus, string> = {
-    idle:       'bg-neutral-500',
+    idle: 'bg-neutral-500',
     requesting: 'bg-yellow-400 animate-pulse',
-    active:     'bg-green-400 animate-pulse',
-    error:      'bg-red-400',
+    active: 'bg-green-400 animate-pulse',
+    error: 'bg-red-400',
   };
   const statusLabel: Record<typeof trackingStatus, string> = {
-    idle:       'Location off',
+    idle: 'Location off',
     requesting: 'Getting location…',
-    active:     userLocation ? `±${Math.round(userLocation.accuracy)}m` : 'Tracking',
-    error:      trackingError ?? 'Error',
+    active: userLocation ? `±${Math.round(userLocation.accuracy)}m` : 'Tracking',
+    error: trackingError ?? 'Error',
   };
 
   return (
@@ -190,15 +190,14 @@ export default function FestivalMap() {
           id="tracking-toggle"
           type="button"
           onClick={trackingStatus === 'idle' || trackingStatus === 'error' ? startTracking : stopTracking}
-          className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${
-            trackingStatus === 'active'
+          className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${trackingStatus === 'active'
               ? 'bg-green-500 text-white'
               : trackingStatus === 'requesting'
-              ? 'bg-yellow-400 text-white animate-pulse'
-              : trackingStatus === 'error'
-              ? 'bg-red-500 text-white'
-              : 'bg-white/10 text-white hover:bg-white/20'
-          }`}
+                ? 'bg-yellow-400 text-white animate-pulse'
+                : trackingStatus === 'error'
+                  ? 'bg-red-500 text-white'
+                  : 'bg-white/10 text-white hover:bg-white/20'
+            }`}
           title={trackingStatus === 'active' ? 'Stop tracking' : 'Start live tracking'}
         >
           {/* Location arrow icon */}
@@ -216,11 +215,10 @@ export default function FestivalMap() {
             id="follow-toggle"
             type="button"
             onClick={() => setFollowUser(f => !f)}
-            className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${
-              followUser
+            className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${followUser
                 ? 'bg-indigo-500 text-white'
                 : 'bg-white/10 text-white hover:bg-white/20'
-            }`}
+              }`}
             title={followUser ? 'Unfollow (free scroll)' : 'Follow my location'}
           >
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.2}>
@@ -240,10 +238,13 @@ export default function FestivalMap() {
           pitch: 60,
           bearing: -20,
         }}
+        // Restrict panning to the festival venue boundary:
+        //   SW: 13°02'56.67"N 77°42'49.74"E  →  [77.713817, 13.049075]
+        //   NE: 13°03'05.05"N 77°43'15.03"E  →  [77.720842, 13.051403]
+        maxBounds={[[77.713817, 13.049075], [77.720842, 13.051403]]}
         mapStyle={mapStyleUrl}
         style={{ width: '100%', height: '100%' }}
         onLoad={onMapLoad}
-        // Disable follow mode when the user manually drags the map
         onDragStart={() => setFollowUser(false)}
       >
         <NavigationControl position="bottom-right" showCompass showZoom />
