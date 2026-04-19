@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Map, { NavigationControl, Marker, Popup, Source, Layer, MapRef } from 'react-map-gl/maplibre';
 import maplibregl from 'maplibre-gl';
-import type { CircleLayerSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
+import type { CircleLayerSpecification, LineLayerSpecification, GeoJSONSourceSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 // Festival stages/locations
@@ -17,15 +17,23 @@ const LOCATIONS = [
     icon: '/icons/stage.svg',
   },
   {
-    id: 'food-court',
+    id: 'stage-2',
     latitude: 13.049180,
     longitude: 77.716558,
     title: 'Stage 2',
-    description: 'Grab a bite from local and international vendors.',
-    icon: '/icons/food.svg',
+    description: 'Second performance stage for live acts and shows.',
+    icon: '/icons/stage.svg',
   },
 ];
 
+// Default camera view — used for initialViewState and the Fly Home button
+const HOME_VIEW = {
+  longitude: 77.719886,
+  latitude: 13.050111,
+  zoom: 16,
+  pitch: 60,
+  bearing: -90,
+};
 
 interface UserLocation {
   latitude: number;
@@ -51,6 +59,33 @@ const accuracyLayerSpec: CircleLayerSpecification = {
   },
 };
 
+// ── Campus boundary — neon glow effect (two stacked layers) ──────────────────
+// Outer halo: wide + blurred to create the bloom glow
+const boundaryGlowLayer: LineLayerSpecification = {
+  id: 'campus-boundary-glow',
+  type: 'line',
+  source: 'campus-boundary',
+  paint: {
+    'line-color': '#000000',
+    'line-width': 18,
+    'line-blur': 8,
+    'line-opacity': 0.55,
+  },
+};
+
+// Inner core: sharp thin line on top for the bright neon edge
+const boundaryCoreLayer: LineLayerSpecification = {
+  id: 'campus-boundary-core',
+  type: 'line',
+  source: 'campus-boundary',
+  paint: {
+    'line-color': '#000000',
+    'line-width': 5,
+    'line-blur': 0,
+    'line-opacity': 0.9,
+  },
+};
+
 export default function FestivalMap() {
   const [selectedLocation, setSelectedLocation] = useState<typeof LOCATIONS[0] | null>(null);
   const [userLocation, setUserLocation] = useState<UserLocation | null>(null);
@@ -62,15 +97,26 @@ export default function FestivalMap() {
   const watchIdRef = useRef<number | null>(null);
 
   // ── Sprite-missing suppressor ────────────────────────────────────────────
-  // NOTE: ImageData is browser-only — creating it inside onMapLoad (never on the server)
+  // Uses the {width,height,data} plain-object form (MapLibre v5 StyleImageInterface)
+  // which is accepted synchronously in the styleimagemissing handler, preventing
+  // MapLibre from logging the console warning.
   const onMapLoad = useCallback(() => {
     const map = mapRef.current?.getMap();
     if (!map) return;
-    const emptyImage = new ImageData(new Uint8ClampedArray(4), 1, 1);
+
     const handler = (e: { id: string }) => {
-      if (!map.hasImage(e.id)) map.addImage(e.id, emptyImage);
+      if (!map.hasImage(e.id)) {
+        // 1×1 fully-transparent pixel — plain object, no browser API needed
+        map.addImage(e.id, { width: 1, height: 1, data: new Uint8ClampedArray(4) });
+      }
     };
+
     map.on('styleimagemissing', handler);
+    // Re-attach after style reloads (e.g. on tile theme switch)
+    map.on('styledata', () => {
+      map.off('styleimagemissing', handler);
+      map.on('styleimagemissing', handler);
+    });
   }, []);
 
   // ── Live location tracking ────────────────────────────────────────────────
@@ -133,6 +179,19 @@ export default function FestivalMap() {
     }
   }, [userLocation, followUser]);
 
+  // ── Fly Home ─────────────────────────────────────────────────────────────
+  const flyHome = useCallback(() => {
+    mapRef.current?.flyTo({
+      center: [HOME_VIEW.longitude, HOME_VIEW.latitude],
+      zoom: HOME_VIEW.zoom,
+      pitch: HOME_VIEW.pitch,
+      bearing: HOME_VIEW.bearing,
+      duration: 2000,
+      essential: true,
+    });
+    setFollowUser(false);
+  }, []);
+
   // Cleanup watcher on unmount
   useEffect(() => () => { if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current); }, []);
 
@@ -183,20 +242,37 @@ export default function FestivalMap() {
         </div>
       </div>
 
-      {/* ── Tracking controls (bottom-left) ── */}
+      {/* ── Bottom-left button stack ── */}
       <div className="absolute bottom-6 left-4 z-10 flex flex-col gap-2">
+        {/* ── Fly Home / Recenter button ── */}
+        <button
+          id="fly-home"
+          type="button"
+          onClick={flyHome}
+          title="Recenter map"
+          className="w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 hover:scale-105 bg-white hover:bg-neutral-100 text-black border border-black/10 backdrop-blur-sm"
+        >
+          {/* Crosshair / home icon */}
+          <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <line x1="12" y1="2" x2="12" y2="6" />
+            <line x1="12" y1="18" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="6" y2="12" />
+            <line x1="18" y1="12" x2="22" y2="12" />
+          </svg>
+        </button>
         {/* Main track / stop button */}
         <button
           id="tracking-toggle"
           type="button"
           onClick={trackingStatus === 'idle' || trackingStatus === 'error' ? startTracking : stopTracking}
           className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${trackingStatus === 'active'
-              ? 'bg-green-500 text-white'
-              : trackingStatus === 'requesting'
-                ? 'bg-yellow-400 text-white animate-pulse'
-                : trackingStatus === 'error'
-                  ? 'bg-red-500 text-white'
-                  : 'bg-white/10 text-white hover:bg-white/20'
+            ? 'bg-green-500 text-white'
+            : trackingStatus === 'requesting'
+              ? 'bg-yellow-400 text-white animate-pulse'
+              : trackingStatus === 'error'
+                ? 'bg-red-500 text-white'
+                : 'bg-white/10 text-white hover:bg-white/20'
             }`}
           title={trackingStatus === 'active' ? 'Stop tracking' : 'Start live tracking'}
         >
@@ -216,8 +292,8 @@ export default function FestivalMap() {
             type="button"
             onClick={() => setFollowUser(f => !f)}
             className={`w-12 h-12 rounded-full shadow-xl flex items-center justify-center transition-all active:scale-90 border border-white/20 backdrop-blur-sm ${followUser
-                ? 'bg-indigo-500 text-white'
-                : 'bg-white/10 text-white hover:bg-white/20'
+              ? 'bg-indigo-500 text-white'
+              : 'bg-white/10 text-white hover:bg-white/20'
               }`}
             title={followUser ? 'Unfollow (free scroll)' : 'Follow my location'}
           >
@@ -231,13 +307,7 @@ export default function FestivalMap() {
       <Map
         mapLib={maplibregl}
         ref={mapRef}
-        initialViewState={{
-          longitude: 77.716622,
-          latitude: 13.050936,
-          zoom: 16,
-          pitch: 60,
-          bearing: -20,
-        }}
+        initialViewState={HOME_VIEW}
         // Restrict panning to the festival venue boundary:
         //   SW: 13°02'56.67"N 77°42'49.74"E  →  [77.713817, 13.049075]
         //   NE: 13°03'05.05"N 77°43'15.03"E  →  [77.720842, 13.051403]
@@ -248,6 +318,12 @@ export default function FestivalMap() {
         onDragStart={() => setFollowUser(false)}
       >
         <NavigationControl position="bottom-right" showCompass showZoom />
+
+        {/* ── Campus boundary (neon glow) — rendered first, beneath all markers ── */}
+        <Source id="campus-boundary" type="geojson" data="/data/campusBoundary.json">
+          <Layer {...boundaryGlowLayer} />
+          <Layer {...boundaryCoreLayer} />
+        </Source>
 
         {/* ── Accuracy circle (MapLibre layer) ── */}
         {userLocation && (
