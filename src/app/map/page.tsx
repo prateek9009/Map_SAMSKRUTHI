@@ -129,6 +129,7 @@ export default function FestivalMap() {
 
     setTrackingStatus('requesting');
     setTrackingError(null);
+    setFollowUser(true); // Auto-follow when tracking starts
 
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
@@ -140,7 +141,6 @@ export default function FestivalMap() {
         };
         setUserLocation(loc);
         setTrackingStatus('active');
-        setFollowUser(true); // auto-follow on first fix
       },
       (err) => {
         setTrackingStatus('error');
@@ -167,13 +167,14 @@ export default function FestivalMap() {
     setTrackingError(null);
   }, []);
 
-  // Fly to user whenever followUser is on and position updates
+  // Smooth pan to user whenever followUser is on and continuous position updates arrive
   useEffect(() => {
     if (followUser && userLocation && mapRef.current) {
-      mapRef.current.flyTo({
+      // easeTo is much smoother for continuous live tracking than flyTo
+      mapRef.current.easeTo({
         center: [userLocation.longitude, userLocation.latitude],
-        zoom: 18,
-        speed: 1.4,
+        duration: 800, // Roughly matches GPS update frequency
+        easing: (t) => t, // Linear easing prevents start/stop stuttering
         essential: true,
       });
     }
