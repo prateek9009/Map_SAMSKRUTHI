@@ -192,6 +192,9 @@ export default function FestivalMap() {
     setFollowUser(false);
   }, []);
 
+  // Auto-request location on page load
+  useEffect(() => { startTracking(); }, [startTracking]);
+
   // Cleanup watcher on unmount
   useEffect(() => () => { if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current); }, []);
 
@@ -308,10 +311,9 @@ export default function FestivalMap() {
         mapLib={maplibregl}
         ref={mapRef}
         initialViewState={HOME_VIEW}
-        // Restrict panning to the festival venue boundary:
-        //   SW: 13°02'56.67"N 77°42'49.74"E  →  [77.713817, 13.049075]
-        //   NE: 13°03'05.05"N 77°43'15.03"E  →  [77.720842, 13.051403]
-        maxBounds={[[77.713817, 13.049075], [77.720842, 13.051403]]}
+        // Restrict panning to the festival venue boundary (+1000m padding each side):
+        //   SW: [77.704597, 13.040089]  NE: [77.730062, 13.060389]
+        maxBounds={[[77.704597, 13.040089], [77.730062, 13.060389]]}
         mapStyle={mapStyleUrl}
         style={{ width: '100%', height: '100%' }}
         onLoad={onMapLoad}
