@@ -170,13 +170,26 @@ export default function FestivalMap() {
   // Smooth pan to user whenever followUser is on and continuous position updates arrive
   useEffect(() => {
     if (followUser && userLocation && mapRef.current) {
-      // easeTo is much smoother for continuous live tracking than flyTo
-      mapRef.current.easeTo({
+      // Base tracking options: snappy, linear glide
+      const cameraConfig: maplibregl.EaseToOptions = {
         center: [userLocation.longitude, userLocation.latitude],
-        duration: 800, // Roughly matches GPS update frequency
+        zoom: 18.5, // optimal tight zoom for walking
+        duration: 900, // Slightly longer than 800 for buttery interpolation
         easing: (t) => t, // Linear easing prevents start/stop stuttering
         essential: true,
-      });
+      };
+
+      // ── Supercharged UX: 3D Navigation Mode ──
+      // If we detect movement heading, auto-rotate the map to face forward and tilt for 3D view
+      if (userLocation.heading !== null && !isNaN(userLocation.heading)) {
+        cameraConfig.bearing = userLocation.heading;
+        cameraConfig.pitch = 65; // High tilt for immersive 'navigation app' feel
+      } else {
+        // When standing still, gentle tilt to retain context without extreme perspective
+        cameraConfig.pitch = 45;
+      }
+
+      mapRef.current.easeTo(cameraConfig);
     }
   }, [userLocation, followUser]);
 
