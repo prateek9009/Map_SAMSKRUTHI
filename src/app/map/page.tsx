@@ -311,9 +311,9 @@ export default function FestivalMap() {
         mapLib={maplibregl}
         ref={mapRef}
         initialViewState={HOME_VIEW}
-        // Restrict panning to the festival venue boundary (+1000m padding each side):
-        //   SW: [77.704597, 13.040089]  NE: [77.730062, 13.060389]
-        maxBounds={[[77.704597, 13.040089], [77.730062, 13.060389]]}
+        // Restrict panning to the festival venue boundary (+250m padding each side):
+        //   SW: [77.711512, 13.046829]  NE: [77.723147, 13.053649]
+        maxBounds={[[77.711512, 13.046829], [77.723147, 13.053649]]}
         mapStyle={mapStyleUrl}
         style={{ width: '100%', height: '100%' }}
         onLoad={onMapLoad}
@@ -419,11 +419,24 @@ export default function FestivalMap() {
             offset={50}
             onClose={() => setSelectedLocation(null)}
             closeOnClick={false}
+            closeButton={false}
             className="z-50 text-gray-900"
             maxWidth="320px"
           >
-            <div className="flex flex-col gap-2 p-1 min-w-[200px]">
-              <h3 className="text-xl font-extrabold tracking-tight text-gray-900 leading-none">
+            <div className="flex flex-col gap-2 p-2 min-w-[200px] relative">
+              {/* ── Custom Larger Close Button ── */}
+              <button
+                onClick={() => setSelectedLocation(null)}
+                className="absolute -top-1 -right-1 p-1 text-gray-400 hover:text-gray-800 bg-white/80 hover:bg-white rounded-full transition-all"
+                aria-label="Close popup"
+              >
+                <svg viewBox="0 0 24 24" className="w-7 h-7" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+
+              <h3 className="text-xl font-extrabold tracking-tight text-gray-900 leading-none pr-8">
                 {selectedLocation.title}
               </h3>
               <p className="text-sm font-medium text-gray-600 mb-1 leading-snug">
