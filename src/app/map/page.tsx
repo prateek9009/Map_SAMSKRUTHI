@@ -332,15 +332,48 @@ export default function FestivalMap() {
           </Source>
         )}
 
-        {/* ── Pulsing user-location dot ── */}
+        {/* ── User location marker (dot when still, arrow when moving) ── */}
         {userLocation && (
           <Marker longitude={userLocation.longitude} latitude={userLocation.latitude} anchor="center">
-            <div className="relative flex items-center justify-center">
-              {/* Outer pulse ring */}
-              <span className="absolute w-10 h-10 rounded-full bg-blue-400/30 animate-ping" />
-              {/* Inner solid dot */}
-              <span className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg shadow-blue-500/50" />
-            </div>
+            {userLocation.heading !== null ? (
+              // ── Directional arrow — rotated to heading (degrees from true north) ──
+              <div
+                className="relative flex items-center justify-center"
+                style={{ transform: `rotate(${userLocation.heading}deg)` }}
+              >
+                {/* Heading cone / beam behind the arrow */}
+                <div
+                  className="absolute"
+                  style={{
+                    width: 0,
+                    height: 0,
+                    bottom: '100%',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    borderLeft: '10px solid transparent',
+                    borderRight: '10px solid transparent',
+                    borderBottom: '24px solid rgba(59,130,246,0.25)',
+                  }}
+                />
+                {/* Navigation arrow SVG */}
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-8 h-8 drop-shadow-lg"
+                  fill="#3b82f6"
+                  stroke="white"
+                  strokeWidth={1.5}
+                >
+                  {/* Arrow pointing up (north) — CSS rotation handles compass heading */}
+                  <path d="M12 2L19 20L12 16L5 20L12 2Z" />
+                </svg>
+              </div>
+            ) : (
+              // ── Stationary: pulsing dot ──
+              <div className="relative flex items-center justify-center">
+                <span className="absolute w-10 h-10 rounded-full bg-blue-400/30 animate-ping" />
+                <span className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg shadow-blue-500/50" />
+              </div>
+            )}
           </Marker>
         )}
 
