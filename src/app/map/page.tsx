@@ -499,6 +499,17 @@ export default function FestivalMap() {
           </div>
         </Marker>
 
+        {/* ── Glamfest X Spotify Logo (Hovering over Main Stage) ── */}
+        <Marker longitude={77.716622} latitude={13.050936} anchor="bottom">
+          <div className="pointer-events-none drop-shadow-2xl z-30 opacity-95 w-48 md:w-72 transition-transform duration-300 pb-20">
+            <img 
+              src="/images/GlamfestXSpotify Logo_RGB (1).png" 
+              alt="Glamfest X Spotify" 
+              className="w-full h-auto object-contain drop-shadow-[0_0_25px_rgba(30,215,96,0.6)]"
+            />
+          </div>
+        </Marker>
+
         {/* ── Location popup ── */}
         {selectedLocation && (
           <Popup
