@@ -92,6 +92,7 @@ export default function FestivalMap() {
   const [trackingStatus, setTrackingStatus] = useState<'idle' | 'requesting' | 'active' | 'error'>('idle');
   const [followUser, setFollowUser] = useState(false);
   const [trackingError, setTrackingError] = useState<string | null>(null);
+  const [deviceHeading, setDeviceHeading] = useState<number | null>(null);
 
   const mapRef = useRef<MapRef>(null);
   const watchIdRef = useRef<number | null>(null);
@@ -131,6 +132,13 @@ export default function FestivalMap() {
     setTrackingError(null);
     setFollowUser(true); // Auto-follow when tracking starts
 
+    // ── Request compass permission for iOS 13+ ──
+    if (typeof (window as any).DeviceOrientationEvent?.requestPermission === 'function') {
+      (window as any).DeviceOrientationEvent.requestPermission()
+        .then((state: string) => { if (state !== 'granted') console.warn('Compass permission denied'); })
+        .catch(console.error);
+    }
+
     watchIdRef.current = navigator.geolocation.watchPosition(
       (pos) => {
         const loc: UserLocation = {
@@ -165,6 +173,26 @@ export default function FestivalMap() {
     setFollowUser(false);
     setUserLocation(null);
     setTrackingError(null);
+  }, []);
+
+  // ── Compass device orientation listener ──
+  useEffect(() => {
+    const handleOrientation = (e: any) => {
+      // iOS webkit compass
+      if (typeof e.webkitCompassHeading === 'number') {
+        setDeviceHeading(e.webkitCompassHeading);
+      }
+      // Android / absolute orientation
+      else if (e.absolute && typeof e.alpha === 'number') {
+        setDeviceHeading(360 - e.alpha);
+      }
+    };
+    window.addEventListener('deviceorientationabsolute', handleOrientation);
+    window.addEventListener('deviceorientation', handleOrientation);
+    return () => {
+      window.removeEventListener('deviceorientationabsolute', handleOrientation);
+      window.removeEventListener('deviceorientation', handleOrientation);
+    };
   }, []);
 
   // Smooth pan to user whenever followUser is on and continuous position updates arrive
@@ -349,14 +377,16 @@ export default function FestivalMap() {
         )}
 
         {/* ── User location marker (dot when still, arrow when moving) ── */}
-        {userLocation && (
-          <Marker longitude={userLocation.longitude} latitude={userLocation.latitude} anchor="center">
-            {userLocation.heading !== null ? (
-              // ── Directional arrow — rotated to heading (degrees from true north) ──
-              <div
-                className="relative flex items-center justify-center"
-                style={{ transform: `rotate(${userLocation.heading}deg)` }}
-              >
+        {userLocation && (() => {
+          const activeHeading = deviceHeading !== null ? deviceHeading : userLocation.heading;
+          return (
+            <Marker longitude={userLocation.longitude} latitude={userLocation.latitude} anchor="center">
+              {activeHeading !== null ? (
+                // ── Directional arrow — mapped instantly to compass or GPS heading ──
+                <div
+                  className="relative flex items-center justify-center transition-transform duration-75"
+                  style={{ transform: `rotate(${activeHeading}deg)` }}
+                >
                 {/* Heading cone / beam behind the arrow */}
                 <div
                   className="absolute"
@@ -391,7 +421,8 @@ export default function FestivalMap() {
               </div>
             )}
           </Marker>
-        )}
+          );
+        })()}
 
         {/* ── Festival stage markers ── */}
         {LOCATIONS.map((location) => (
