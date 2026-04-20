@@ -24,6 +24,14 @@ const LOCATIONS = [
     description: 'Second performance stage for live acts and shows.',
     icon: '/icons/stage.svg',
   },
+  {
+    id: 'registration-desk',
+    latitude: 13.050519,
+    longitude: 77.717800,
+    title: 'Registration Desk',
+    description: 'Get your wristbands and festival guides here.',
+    icon: '/icons/registration.svg',
+  },
 ];
 
 // Default camera view — used for initialViewState and the Fly Home button
@@ -177,14 +185,28 @@ export default function FestivalMap() {
 
   // ── Compass device orientation listener ──
   useEffect(() => {
+    let lastHeading: number | null = null;
+
     const handleOrientation = (e: any) => {
+      let newHeading: number | null = null;
       // iOS webkit compass
       if (typeof e.webkitCompassHeading === 'number') {
-        setDeviceHeading(e.webkitCompassHeading);
+        newHeading = e.webkitCompassHeading;
       }
       // Android / absolute orientation
       else if (e.absolute && typeof e.alpha === 'number') {
-        setDeviceHeading(360 - e.alpha);
+        newHeading = 360 - e.alpha;
+      }
+
+      if (newHeading !== null) {
+        // Dampen sensitivity: only update if changed by > 3 degrees to prevent micro-jitter
+        if (lastHeading !== null) {
+          const diff = Math.abs(newHeading - lastHeading);
+          const shortestDiff = Math.min(diff, 360 - diff); // Account for 359->1 boundary
+          if (shortestDiff < 3) return; // Drop tiny noisy movements
+        }
+        setDeviceHeading(newHeading);
+        lastHeading = newHeading;
       }
     };
     window.addEventListener('deviceorientationabsolute', handleOrientation);
@@ -384,7 +406,7 @@ export default function FestivalMap() {
               {activeHeading !== null ? (
                 // ── Directional arrow — mapped instantly to compass or GPS heading ──
                 <div
-                  className="relative flex items-center justify-center transition-transform duration-75"
+                  className="relative flex items-center justify-center transition-transform duration-300 ease-out"
                   style={{ transform: `rotate(${activeHeading}deg)` }}
                 >
                 {/* Heading cone / beam behind the arrow */}
@@ -454,6 +476,28 @@ export default function FestivalMap() {
             </div>
           </Marker>
         ))}
+
+        {/* ── EP Logo (Raw PNG Overlay) ── */}
+        <Marker longitude={77.718233} latitude={13.052606} anchor="center">
+          <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-48 md:w-72 transition-transform duration-300">
+            <img 
+              src="/images/ep_logo.png" 
+              alt="EP Logo" 
+              className="w-full h-auto object-contain"
+            />
+          </div>
+        </Marker>
+
+        {/* ── Samskurthi Logo (Raw PNG Overlay) ── */}
+        <Marker longitude={77.719150} latitude={13.050100} anchor="center">
+          <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-56 md:w-80 transition-transform duration-300">
+            <img 
+              src="/images/Samskurthi_logo.png" 
+              alt="Samskurthi Logo" 
+              className="w-full h-auto object-contain"
+            />
+          </div>
+        </Marker>
 
         {/* ── Location popup ── */}
         {selectedLocation && (
