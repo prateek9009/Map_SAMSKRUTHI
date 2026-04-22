@@ -88,6 +88,14 @@ const LOCATIONS = [
     description: 'Pre-University Block.',
     icon: '/icons/registration.svg',
   },
+  {
+    id: 'food-court',
+    latitude: 13.051272,
+    longitude: 77.717503,
+    title: 'Food Court',
+    description: 'Grab a bite and relax.',
+    icon: '/icons/registration.svg',
+  },
 ];
 
 // Default camera view — used for initialViewState and the Fly Home button
