@@ -464,7 +464,10 @@ export default function FestivalMap() {
 
         {/* ── User location marker (dot when still, arrow when moving) ── */}
         {userLocation && (() => {
-          const activeHeading = deviceHeading !== null ? deviceHeading : userLocation.heading;
+          const activeHeading = (userLocation.heading !== null && !Number.isNaN(userLocation.heading))
+            ? userLocation.heading
+            : deviceHeading;
+            
           return (
             <Marker longitude={userLocation.longitude} latitude={userLocation.latitude} anchor="center">
               {activeHeading !== null ? (
