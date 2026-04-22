@@ -12,7 +12,7 @@ const LOCATIONS = [
     id: 'main-stage',
     latitude: 13.050936,
     longitude: 77.716622,
-    title: 'Main Stage',
+    title: 'BIJLI BOULEVARD',
     description: 'The center of the festival where headliners perform.',
     icon: '/icons/stage.svg',
   },
@@ -20,7 +20,7 @@ const LOCATIONS = [
     id: 'stage-2',
     latitude: 13.049180,
     longitude: 77.716558,
-    title: 'Stage 2',
+    title: 'HAWA HAWAII',
     description: 'Second performance stage for live acts and shows.',
     icon: '/icons/stage.svg',
   },
@@ -30,6 +30,62 @@ const LOCATIONS = [
     longitude: 77.717800,
     title: 'Registration Desk',
     description: 'Get your wristbands and festival guides here.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'admission-block',
+    latitude: 13.050369,
+    longitude: 77.714783,
+    title: 'Admission Office',
+    description: 'Main admission area for the venue.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'mech-block',
+    latitude: 13.050150,
+    longitude: 77.715503,
+    title: 'Mech Block',
+    description: 'Mechanical Engineering Block.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'registration-desk-2',
+    latitude: 13.050822,
+    longitude: 77.717842,
+    title: 'Registration Desk 2',
+    description: 'Get your wristbands and festival guides here.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'gate-1',
+    latitude: 13.050808,
+    longitude: 77.717669,
+    title: 'Gate 1',
+    description: 'Main Entrance Gate.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'gate-2',
+    latitude: 13.050289,
+    longitude: 77.716772,
+    title: 'Gate 2',
+    description: 'Secondary Entrance Gate.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'gate-3',
+    latitude: 13.051558,
+    longitude: 77.717239,
+    title: 'Gate 3',
+    description: 'Tertiary Entrance Gate.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'pu-block',
+    latitude: 13.051014,
+    longitude: 77.715989,
+    title: 'PU Block',
+    description: 'Pre-University Block.',
     icon: '/icons/registration.svg',
   },
 ];
@@ -74,7 +130,7 @@ const boundaryGlowLayer: LineLayerSpecification = {
   type: 'line',
   source: 'campus-boundary',
   paint: {
-    'line-color': '#000000',
+    'line-color': '#22c55e',
     'line-width': 18,
     'line-blur': 8,
     'line-opacity': 0.55,
@@ -87,7 +143,7 @@ const boundaryCoreLayer: LineLayerSpecification = {
   type: 'line',
   source: 'campus-boundary',
   paint: {
-    'line-color': '#000000',
+    'line-color': '#4ade80',
     'line-width': 5,
     'line-blur': 0,
     'line-opacity': 0.9,
@@ -478,7 +534,7 @@ export default function FestivalMap() {
         ))}
 
         {/* ── EP Logo (Raw PNG Overlay) ── */}
-        <Marker longitude={77.718233} latitude={13.052606} anchor="center">
+        <Marker longitude={77.719717} latitude={13.050044} anchor="center">
           <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-48 md:w-72 transition-transform duration-300">
             <img 
               src="/images/ep_logo.png" 
@@ -489,8 +545,8 @@ export default function FestivalMap() {
         </Marker>
 
         {/* ── Samskurthi Logo (Raw PNG Overlay) ── */}
-        <Marker longitude={77.719150} latitude={13.050100} anchor="center">
-          <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-56 md:w-80 transition-transform duration-300">
+        <Marker longitude={77.718000} latitude={13.052100} anchor="center">
+          <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-72 md:w-96 transition-transform duration-300">
             <img 
               src="/images/Samskurthi_logo.png" 
               alt="Samskurthi Logo" 
@@ -499,9 +555,9 @@ export default function FestivalMap() {
           </div>
         </Marker>
 
-        {/* ── Glamfest X Spotify Logo (Hovering North of Main Stage) ── */}
-        <Marker longitude={77.716622} latitude={13.051436} anchor="center">
-          <div className="pointer-events-none drop-shadow-2xl z-20 opacity-95 w-48 md:w-72 transition-transform duration-300">
+        {/* ── Glamfest X Spotify Logo (Hovering over Main Stage) ── */}
+        <Marker longitude={77.716622} latitude={13.050936} anchor="bottom">
+          <div className="pointer-events-none drop-shadow-2xl z-30 opacity-95 w-48 md:w-72 transition-transform duration-300 -translate-y-20">
             <img 
               src="/images/GlamfestXSpotify Logo_RGB (1).png" 
               alt="Glamfest X Spotify" 
