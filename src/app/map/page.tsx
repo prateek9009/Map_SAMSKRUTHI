@@ -465,40 +465,40 @@ export default function FestivalMap() {
                   className="relative flex items-center justify-center transition-transform duration-300 ease-out"
                   style={{ transform: `rotate(${activeHeading}deg)` }}
                 >
-                {/* Heading cone / beam behind the arrow */}
-                <div
-                  className="absolute"
-                  style={{
-                    width: 0,
-                    height: 0,
-                    bottom: '100%',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    borderLeft: '10px solid transparent',
-                    borderRight: '10px solid transparent',
-                    borderBottom: '24px solid rgba(59,130,246,0.25)',
-                  }}
-                />
-                {/* Navigation arrow SVG */}
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-8 h-8 drop-shadow-lg"
-                  fill="#3b82f6"
-                  stroke="white"
-                  strokeWidth={1.5}
-                >
-                  {/* Arrow pointing up (north) — CSS rotation handles compass heading */}
-                  <path d="M12 2L19 20L12 16L5 20L12 2Z" />
-                </svg>
-              </div>
-            ) : (
-              // ── Stationary: pulsing dot ──
-              <div className="relative flex items-center justify-center">
-                <span className="absolute w-10 h-10 rounded-full bg-blue-400/30 animate-ping" />
-                <span className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg shadow-blue-500/50" />
-              </div>
-            )}
-          </Marker>
+                  {/* Heading cone / beam behind the arrow */}
+                  <div
+                    className="absolute"
+                    style={{
+                      width: 0,
+                      height: 0,
+                      bottom: '100%',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      borderLeft: '10px solid transparent',
+                      borderRight: '10px solid transparent',
+                      borderBottom: '24px solid rgba(59,130,246,0.25)',
+                    }}
+                  />
+                  {/* Navigation arrow SVG */}
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="w-8 h-8 drop-shadow-lg"
+                    fill="#3b82f6"
+                    stroke="white"
+                    strokeWidth={1.5}
+                  >
+                    {/* Arrow pointing up (north) — CSS rotation handles compass heading */}
+                    <path d="M12 2L19 20L12 16L5 20L12 2Z" />
+                  </svg>
+                </div>
+              ) : (
+                // ── Stationary: pulsing dot ──
+                <div className="relative flex items-center justify-center">
+                  <span className="absolute w-10 h-10 rounded-full bg-blue-400/30 animate-ping" />
+                  <span className="w-4 h-4 rounded-full bg-blue-500 border-2 border-white shadow-lg shadow-blue-500/50" />
+                </div>
+              )}
+            </Marker>
           );
         })()}
 
@@ -533,12 +533,12 @@ export default function FestivalMap() {
           </Marker>
         ))}
 
-        {/* ── EP Logo (Raw PNG Overlay) ── */}
+
         <Marker longitude={77.719717} latitude={13.050044} anchor="center">
           <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-48 md:w-72 transition-transform duration-300">
-            <img 
-              src="/images/ep_logo.png" 
-              alt="EP Logo" 
+            <img
+              src="/images/ep_logo.png"
+              alt="EP Logo"
               className="w-full h-auto object-contain"
             />
           </div>
@@ -547,9 +547,9 @@ export default function FestivalMap() {
         {/* ── Samskurthi Logo (Raw PNG Overlay) ── */}
         <Marker longitude={77.718000} latitude={13.052100} anchor="center">
           <div className="pointer-events-none drop-shadow-xl z-20 opacity-90 w-72 md:w-96 transition-transform duration-300">
-            <img 
-              src="/images/Samskurthi_logo.png" 
-              alt="Samskurthi Logo" 
+            <img
+              src="/images/Samskurthi_logo.png"
+              alt="Samskurthi Logo"
               className="w-full h-auto object-contain"
             />
           </div>
@@ -558,9 +558,9 @@ export default function FestivalMap() {
         {/* ── Glamfest X Spotify Logo (Hovering over Main Stage) ── */}
         <Marker longitude={77.716622} latitude={13.050936} anchor="bottom">
           <div className="pointer-events-none drop-shadow-2xl z-30 opacity-95 w-48 md:w-72 transition-transform duration-300 -translate-y-20">
-            <img 
-              src="/images/GlamfestXSpotify Logo_RGB (1).png" 
-              alt="Glamfest X Spotify" 
+            <img
+              src="/images/GlamfestXSpotify Logo_RGB (1).png"
+              alt="Glamfest X Spotify"
               className="w-full h-auto object-contain drop-shadow-[0_0_25px_rgba(30,215,96,0.6)]"
             />
           </div>
