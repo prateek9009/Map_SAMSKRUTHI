@@ -26,8 +26,8 @@ const LOCATIONS = [
   },
   {
     id: 'registration-desk',
-    latitude: 13.050519,
-    longitude: 77.717800,
+    latitude: 13.050525,
+    longitude: 77.717828,
     title: 'Registration Desk',
     description: 'Get your wristbands and festival guides here.',
     icon: '/icons/registration.svg',
@@ -50,8 +50,8 @@ const LOCATIONS = [
   },
   {
     id: 'registration-desk-2',
-    latitude: 13.050822,
-    longitude: 77.717842,
+    latitude: 13.050758,
+    longitude: 77.717864,
     title: 'Registration Desk 2',
     description: 'Get your wristbands and festival guides here.',
     icon: '/icons/registration.svg',
@@ -60,24 +60,16 @@ const LOCATIONS = [
     id: 'gate-1',
     latitude: 13.050808,
     longitude: 77.717669,
-    title: 'Gate 1',
+    title: 'Gate 1 (Student Entry)',
     description: 'Main Entrance Gate.',
     icon: '/icons/registration.svg',
   },
   {
     id: 'gate-2',
-    latitude: 13.050289,
-    longitude: 77.716772,
-    title: 'Gate 2',
-    description: 'Secondary Entrance Gate.',
-    icon: '/icons/registration.svg',
-  },
-  {
-    id: 'gate-3',
     latitude: 13.051558,
     longitude: 77.717239,
-    title: 'Gate 3',
-    description: 'Tertiary Entrance Gate.',
+    title: 'GATE 2 (Myntra entry)',
+    description: 'Secondary Entrance Gate.',
     icon: '/icons/registration.svg',
   },
   {
@@ -90,10 +82,18 @@ const LOCATIONS = [
   },
   {
     id: 'food-court',
-    latitude: 13.051272,
-    longitude: 77.717503,
+    latitude: 13.051067,
+    longitude: 77.717458,
     title: 'Food Court',
     description: 'Grab a bite and relax.',
+    icon: '/icons/registration.svg',
+  },
+  {
+    id: 'myntra-activity-zone',
+    latitude: 13.051461,
+    longitude: 77.716933,
+    title: 'MYNTRA ACTIVITY ZONE',
+    description: 'Myntra sponsored activity area.',
     icon: '/icons/registration.svg',
   },
 ];
@@ -455,6 +455,26 @@ export default function FestivalMap() {
           <Layer {...boundaryCoreLayer} />
         </Source>
 
+        {/* ── Campus PDF Overlay ── */}
+        <Source
+          id="campus-pdf-overlay"
+          type="image"
+          url="/images/campus-map.png"
+          // Scaled down by 10%
+          coordinates={[
+            [77.716094, 13.050500],
+            [77.716331, 13.051644],
+            [77.717778, 13.051436],
+            [77.717458, 13.050164]
+          ]}
+        >
+          <Layer
+            id="campus-pdf-layer"
+            type="raster"
+            paint={{ 'raster-opacity': 0.85, 'raster-fade-duration': 0 }}
+          />
+        </Source>
+
         {/* ── Accuracy circle (MapLibre layer) ── */}
         {userLocation && (
           <Source id="user-location" {...accuracyGeoJSON}>
@@ -467,7 +487,7 @@ export default function FestivalMap() {
           const activeHeading = (userLocation.heading !== null && !Number.isNaN(userLocation.heading))
             ? userLocation.heading
             : deviceHeading;
-            
+
           return (
             <Marker longitude={userLocation.longitude} latitude={userLocation.latitude} anchor="center">
               {activeHeading !== null ? (
@@ -566,13 +586,13 @@ export default function FestivalMap() {
           </div>
         </Marker>
 
-        {/* ── Glamfest X Spotify Logo (Hovering over Main Stage) ── */}
+        {/* ── Bengaluru ILU Logo (Hovering over Main Stage) ── */}
         <Marker longitude={77.716622} latitude={13.050936} anchor="bottom">
-          <div className="pointer-events-none drop-shadow-2xl z-30 opacity-95 w-48 md:w-72 transition-transform duration-300 -translate-y-20">
+          <div className="pointer-events-none drop-shadow-2xl z-30 opacity-95 w-36 md:w-56 transition-transform duration-300 -translate-y-20">
             <img
-              src="/images/GlamfestXSpotify Logo_RGB (1).png"
-              alt="Glamfest X Spotify"
-              className="w-full h-auto object-contain drop-shadow-[0_0_25px_rgba(30,215,96,0.6)]"
+              src="/images/White_Bengaluru ILU (1).png"
+              alt="Bengaluru ILU"
+              className="w-full h-auto object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.5)]"
             />
           </div>
         </Marker>
